@@ -12,16 +12,17 @@ import {
   Zap,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import type { ConnectorType } from "@/lib/types/charger";
 
-export type ConnectorType = "15A" | "Type-2" | "CCS2";
+export type { ConnectorType };
 
 export type HostCharger = {
   id: string;
   host_id: string;
   title: string;
   address: string;
-  latitude: number;
-  longitude: number;
+  lat: number;
+  lng: number;
   connector_type: ConnectorType;
   power_kw: number;
   price_per_hour: number;
@@ -95,10 +96,13 @@ export function HostChargersPanel({
 
     const trimmedTitle = title.trim();
     const trimmedAddress = address.trim();
-    const parsedLat = Number(latitude);
-    const parsedLng = Number(longitude);
-    const parsedPower = Number(powerKw);
-    const parsedPrice = Number(pricePerHour);
+    const trimmedLat = latitude.trim();
+    const trimmedLng = longitude.trim();
+    const parsedLat = parseFloat(trimmedLat);
+    const parsedLng = parseFloat(trimmedLng);
+    const parsedPower = parseFloat(powerKw.trim());
+    const trimmedPrice = pricePerHour.trim();
+    const parsedPrice = Math.round(Number(trimmedPrice));
 
     if (!trimmedTitle || !trimmedAddress) {
       setFormError("Please provide both a charger title and address.");
@@ -106,14 +110,23 @@ export function HostChargersPanel({
     }
 
     if (
+      !trimmedLat ||
+      !trimmedLng ||
       !Number.isFinite(parsedLat) ||
+      !Number.isFinite(Number(trimmedLat)) ||
       parsedLat < -90 ||
       parsedLat > 90 ||
       !Number.isFinite(parsedLng) ||
+      !Number.isFinite(Number(trimmedLng)) ||
       parsedLng < -180 ||
       parsedLng > 180
     ) {
       setFormError("Please enter valid latitude (-90 to 90) and longitude (-180 to 180) coordinates.");
+      return;
+    }
+
+    if (!CONNECTOR_TYPES.includes(connectorType)) {
+      setFormError("Please select a valid connector type (15A, Type-2, or CCS2).");
       return;
     }
 
@@ -122,7 +135,7 @@ export function HostChargersPanel({
       return;
     }
 
-    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+    if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
       setFormError("Price per hour must be 0 or greater.");
       return;
     }
@@ -136,8 +149,8 @@ export function HostChargersPanel({
           host_id: userId,
           title: trimmedTitle,
           address: trimmedAddress,
-          latitude: parsedLat,
-          longitude: parsedLng,
+          lat: parsedLat,
+          lng: parsedLng,
           connector_type: connectorType,
           power_kw: parsedPower,
           price_per_hour: parsedPrice,
@@ -535,8 +548,8 @@ export function HostChargersPanel({
                     </div>
 
                     <p className="text-[11px] font-mono text-[var(--fg-muted)]">
-                      {Number(charger.latitude).toFixed(5)},{" "}
-                      {Number(charger.longitude).toFixed(5)}
+                      {Number(charger.lat).toFixed(5)},{" "}
+                      {Number(charger.lng).toFixed(5)}
                     </p>
                   </div>
 
