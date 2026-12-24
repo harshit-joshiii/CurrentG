@@ -4,17 +4,67 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ArrowUpRight,
+  Inbox,
   LayoutDashboard,
   MapPin,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Zap,
+  type LucideIcon,
 } from "lucide-react";
 import { useAuthRole } from "@/lib/useAuthRole";
+
+type HeroPill = {
+  label: string;
+  href: string;
+  Icon: LucideIcon;
+};
+
+const DRIVER_PILLS: HeroPill[] = [
+  {
+    label: "Chargers near me",
+    href: "/map?locate=1",
+    Icon: MapPin,
+  },
+  {
+    label: "15A · Type-2 · CCS2",
+    href: "/map#filters",
+    Icon: Zap,
+  },
+  {
+    label: "Host-Approved Slots",
+    href: "/#how-it-works",
+    Icon: ShieldCheck,
+  },
+];
+
+const HOST_PILLS: HeroPill[] = [
+  {
+    label: "Incoming Requests",
+    href: "/dashboard?tab=requests",
+    Icon: Inbox,
+  },
+  {
+    label: "Manage Chargers",
+    href: "/dashboard?tab=chargers",
+    Icon: LayoutDashboard,
+  },
+  {
+    label: "Earnings Estimator",
+    href: "/#estimator",
+    Icon: TrendingUp,
+  },
+];
+
+const HERO_PILL_CLASS =
+  "group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-medium text-[var(--fg)]/90 bg-[var(--surface)]/75 border border-[var(--border)] backdrop-blur-md shadow-[inset_0_1px_0_0_rgba(241,245,255,0.06)] hover:text-[var(--accent-2)] hover:border-[var(--accent-2)]/60 hover:bg-[var(--surface-subtle)]/85 hover:shadow-[0_0_18px_-4px_rgba(34,211,238,0.38),inset_0_1px_0_0_rgba(241,245,255,0.1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-2)] transition-all duration-200";
 
 export function Hero() {
   const { isHost, authChecked } = useAuthRole();
   const showHostCenter = authChecked && isHost;
+  const pills = showHostCenter ? HOST_PILLS : DRIVER_PILLS;
 
   return (
     <section className="relative overflow-x-clip bg-[var(--bg)]">
@@ -101,8 +151,8 @@ export function Hero() {
             transition={{ duration: 0.45, delay: 0.12, ease: "easeOut" }}
             className="text-sm sm:text-base text-[var(--fg-muted)] max-w-2xl mx-auto leading-relaxed mb-5"
           >
-            Book verified neighborhood EV chargers on demand or share your home
-            socket for effortless passive income.
+            Plug into private neighborhood chargers on demand—or open your
+            parking bay to nearby EV drivers.
           </motion.p>
 
           <motion.div
@@ -119,7 +169,7 @@ export function Hero() {
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              href="/signup"
+              href={showHostCenter ? "/dashboard?tab=chargers" : "/signup?role=host"}
               className="surface-card inline-flex items-center justify-center gap-2 text-[var(--fg)] hover:bg-[var(--surface-subtle)] font-medium text-sm px-5 py-2.5 rounded-xl"
             >
               <span>List Your Charger</span>
@@ -130,34 +180,15 @@ export function Hero() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.24, ease: "easeOut" }}
-            className="flex flex-wrap items-center justify-center gap-2"
+            className="flex flex-wrap items-center justify-center gap-2.5"
           >
-            <span className="surface-card inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-[var(--fg-muted)]">
-              <Zap className="w-3.5 h-3.5 accent-label shrink-0" />
-              <span>15A · Type-2 · CCS2</span>
-            </span>
-            <span className="surface-card inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-[var(--fg-muted)]">
-              <ShieldCheck className="w-3.5 h-3.5 accent-label shrink-0" />
-              <span>Host-Approved Slots</span>
-            </span>
-
-            {showHostCenter ? (
-              <Link
-                href="/dashboard"
-                className="surface-card inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-[var(--volt)] border-[var(--volt)]/40 hover:border-[var(--volt)]/75 hover:bg-[var(--volt)]/10 transition-colors"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-                <span>Host Control Center</span>
+            {pills.map(({ label, href, Icon }) => (
+              <Link key={label} href={href} className={HERO_PILL_CLASS}>
+                <Icon className="w-3.5 h-3.5 text-[var(--accent-2)] shrink-0" />
+                <span>{label}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[var(--fg-muted)] group-hover:text-[var(--accent-2)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
               </Link>
-            ) : (
-              <Link
-                href="/map"
-                className="surface-card inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-[var(--fg)] hover:text-[var(--accent-2)] hover:border-[var(--accent-2)]/55 transition-colors"
-              >
-                <MapPin className="w-3.5 h-3.5 text-[var(--accent-2)] shrink-0" />
-                <span>Chargers near me</span>
-              </Link>
-            )}
+            ))}
           </motion.div>
         </div>
       </div>

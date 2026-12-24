@@ -32,7 +32,9 @@ async function MapPageContent() {
     supabase.auth.getUser(),
     supabase
       .from("chargers")
-      .select("*, profiles(full_name)")
+      .select(
+        "id, host_id, title, address, lat, lng, connector_type, power_kw, price_per_hour, is_available, photo_url, created_at, profiles(full_name)"
+      )
       .order("created_at", { ascending: false }),
   ]);
 

@@ -35,7 +35,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
-  // Protect /dashboard only — keep /, /map, /login, and /signup public
+  // Protect /dashboard only — keep /, /map, /login, /signup, /forgot-password, /reset-password, and /auth/callback public
   if (!user && request.nextUrl.pathname.startsWith("/dashboard")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

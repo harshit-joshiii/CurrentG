@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Sliders, Zap } from "lucide-react";
+import { ArrowRight, Sliders, Zap } from "lucide-react";
+import { useAuthRole } from "@/lib/useAuthRole";
 
 type ConnectorType = "15A Socket" | "Type-2 AC" | "CCS2 Fast";
 
@@ -20,6 +22,8 @@ const connectorRates: Record<
 };
 
 export function HostEstimator() {
+  const { isHost, authChecked } = useAuthRole();
+  const isSignedInHost = authChecked && isHost;
   const [connector, setConnector] = useState<ConnectorType>("Type-2 AC");
   const [hoursPerDay, setHoursPerDay] = useState<number>(4);
 
@@ -33,7 +37,7 @@ export function HostEstimator() {
   return (
     <section
       id="estimator"
-      className="relative overflow-hidden bg-[var(--bg)]"
+      className="relative scroll-mt-16 overflow-hidden bg-[var(--bg)]"
     >
       {/* Dual-tone studio radial glows */}
       <div
@@ -88,7 +92,7 @@ export function HostEstimator() {
             </h2>
             <p className="text-[var(--fg-muted)] text-sm sm:text-base">
               See how much monthly passive income you can generate by sharing
-              your home EV charger on VoltShare.
+              your home EV charger on CurrentG.
             </p>
           </div>
 
@@ -203,12 +207,17 @@ export function HostEstimator() {
                   Based on average utilization of {hoursPerDay} hours daily with{" "}
                   {connector} at standard regional rates.
                 </p>
-                <a
-                  href="/signup"
-                  className="btn-primary-gradient w-full inline-flex items-center justify-center font-semibold py-3 px-6 rounded-xl text-sm"
+                <Link
+                  href={isSignedInHost ? "/dashboard?tab=chargers" : "/signup?role=host"}
+                  className="btn-primary-gradient w-full inline-flex items-center justify-center gap-2 font-semibold py-3 px-6 rounded-xl text-sm"
                 >
-                  Start Earning as a Host
-                </a>
+                  <span>
+                    {isSignedInHost
+                      ? "Manage Your Chargers"
+                      : "Start Earning as a Host"}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             </div>
           </div>

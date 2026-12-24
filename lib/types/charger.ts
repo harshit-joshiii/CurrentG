@@ -11,8 +11,15 @@ export interface ChargerRecord {
   power_kw: number;
   price_per_hour: number;
   is_available: boolean;
+  photo_url?: string | null;
   created_at?: string;
   profiles?: { full_name?: string | null } | { full_name?: string | null }[] | null;
+}
+
+export interface ChargerAccessDetails {
+  charger_id: string;
+  host_phone: string | null;
+  access_notes: string | null;
 }
 
 export interface MapCharger {
@@ -26,6 +33,7 @@ export interface MapCharger {
   power_kw: number;
   price_per_hour: number;
   is_available: boolean;
+  photo_url: string | null;
   created_at?: string;
   host_name: string;
   distance_km?: number | null;
@@ -64,9 +72,19 @@ export function normalizeCharger(row: ChargerRecord): MapCharger {
     power_kw: parseFloat(String(row.power_kw)),
     price_per_hour: Math.round(Number(row.price_per_hour)),
     is_available: Boolean(row.is_available),
+    photo_url:
+      typeof row.photo_url === "string" && row.photo_url.trim().length > 0
+        ? row.photo_url.trim()
+        : null,
     created_at: row.created_at,
     host_name: hostName,
   };
+}
+
+export function isSafeImageUrl(url: string | null | undefined): url is string {
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) || /^blob:/i.test(trimmed);
 }
 
 /**

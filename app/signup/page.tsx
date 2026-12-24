@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import {
   AlertCircle,
@@ -20,19 +20,34 @@ import { createClient } from "@/lib/supabase/client";
 
 type Role = "driver" | "host";
 
-export default function SignupPage() {
+function parseInitialRole(value: string | null): Role {
+  return value?.trim().toLowerCase() === "host" ? "host" : "driver";
+}
+
+function SignupFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlRoleParam = searchParams.get("role");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<Role>("driver");
+  const [role, setRole] = useState<Role>(() => parseInitialRole(urlRoleParam));
   const [error, setError] = useState<string | null>(null);
   const [isExistingEmail, setIsExistingEmail] = useState(false);
   const [confirmationMessage, setConfirmationMessage] = useState<string | null>(
     null
   );
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const normalized = urlRoleParam?.trim().toLowerCase();
+    if (normalized !== "host" && normalized !== "driver") return;
+    const timer = window.setTimeout(() => {
+      setRole(normalized);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [urlRoleParam]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -130,21 +145,7 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
-      <Navbar />
-
-      <main className="relative flex-1 flex items-center justify-center px-4 py-10 sm:py-16 overflow-hidden">
-        {/* Subtle ambient theme glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[36rem] h-[24rem] rounded-full blur-3xl opacity-70"
-          style={{
-            background:
-              "radial-gradient(circle, var(--glow-1) 0%, var(--glow-2) 45%, transparent 72%)",
-          }}
-        />
-
-        <motion.div
+    <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -406,6 +407,36 @@ export default function SignupPage() {
             </p>
           </div>
         </motion.div>
+  );
+}
+
+function SignupFormFallback() {
+  return (
+    <div className="relative w-full max-w-md surface-card rounded-2xl p-6 sm:p-8 flex items-center justify-center min-h-[28rem]">
+      <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-2)]" />
+    </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
+      <Navbar />
+
+      <main className="relative flex-1 flex items-center justify-center px-4 py-10 sm:py-16 overflow-hidden">
+        {/* Subtle ambient theme glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[36rem] h-[24rem] rounded-full blur-3xl opacity-70"
+          style={{
+            background:
+              "radial-gradient(circle, var(--glow-1) 0%, var(--glow-2) 45%, transparent 72%)",
+          }}
+        />
+
+        <Suspense fallback={<SignupFormFallback />}>
+          <SignupFormContent />
+        </Suspense>
       </main>
     </div>
   );

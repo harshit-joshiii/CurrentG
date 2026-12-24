@@ -10,6 +10,7 @@ interface AuthRoleState {
   isAuthenticated: boolean;
   isHost: boolean;
   role: UserRole | null;
+  userId: string | null;
   authChecked: boolean;
 }
 
@@ -35,6 +36,7 @@ export function useAuthRole(): AuthRoleState {
     isAuthenticated: false,
     isHost: false,
     role: null,
+    userId: null,
     authChecked: !hasSupabaseConfig(),
   }));
 
@@ -54,6 +56,7 @@ export function useAuthRole(): AuthRoleState {
           isAuthenticated: false,
           isHost: false,
           role: null,
+          userId: null,
           authChecked: true,
         });
         return;
@@ -66,6 +69,7 @@ export function useAuthRole(): AuthRoleState {
         isAuthenticated: true,
         isHost: initialRole === "host",
         role: initialRole,
+        userId: session.user.id,
         authChecked: true,
       });
 
@@ -86,6 +90,7 @@ export function useAuthRole(): AuthRoleState {
             isAuthenticated: true,
             isHost: profileRole === "host",
             role: profileRole,
+            userId: session.user.id,
             authChecked: true,
           });
         }

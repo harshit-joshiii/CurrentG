@@ -21,6 +21,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import {
   formatDistanceKm,
+  isSafeImageUrl,
   type MapCharger,
   type MapCurrentUser,
 } from "@/lib/types/charger";
@@ -121,6 +122,9 @@ function BookingDrawerPanel({
   const [durationHours, setDurationHours] = useState<number>(1.5);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+  const showPhoto =
+    isSafeImageUrl(charger.photo_url) && failedPhotoUrl !== charger.photo_url;
   const [confirmed, setConfirmed] = useState<{
     bookingId: string;
     totalPrice: number;
@@ -141,11 +145,19 @@ function BookingDrawerPanel({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!currentUser || isOwnCharger || !charger.is_available) {
+    if (!currentUser || isOwnCharger) {
       return;
     }
 
     setSubmitError(null);
+
+    if (charger.is_available !== true) {
+      setSubmitError(
+        "This charger is currently unavailable or already booked."
+      );
+      return;
+    }
+
     const parsedDate = new Date(startTime);
     if (Number.isNaN(parsedDate.getTime())) {
       setSubmitError("Please choose a valid start date and time.");
@@ -161,7 +173,7 @@ function BookingDrawerPanel({
     try {
       const supabase = createClient();
 
-      // 1. Insert booking row and retrieve its id
+      // 1. Insert booking row and retrieve its id — stop immediately on any error
       const { data: insertedBooking, error: bookingError } = await supabase
         .from("bookings")
         .insert({
@@ -176,15 +188,19 @@ function BookingDrawerPanel({
         .select("id")
         .single();
 
-      if (bookingError || !insertedBooking?.id) {
+      if (bookingError) {
+        setSubmitError(bookingError.message);
+        return;
+      }
+
+      if (!insertedBooking?.id) {
         setSubmitError(
-          bookingError?.message ||
-            "Could not create your booking request. Please try again."
+          "Could not create your booking request. Please try again."
         );
         return;
       }
 
-      // 2. Immediately notify the charger host
+      // 2. Only after the booking insert succeeds, notify the charger host
       const driverName =
         currentUser.fullName?.trim() ||
         currentUser.email?.split("@")[0] ||
@@ -205,12 +221,14 @@ function BookingDrawerPanel({
         durationHours,
         startTime,
         notificationWarning: notificationError
-          ? "Your request was saved, though the instant host alert could not be dispatched."
+          ? `Your request was saved, though the instant host alert could not be dispatched: ${notificationError.message}`
           : null,
       });
-    } catch {
+    } catch (err) {
       setSubmitError(
-        "An unexpected error occurred while submitting your request. Please try again."
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred while submitting your request. Please try again."
       );
     } finally {
       setSubmitting(false);
@@ -257,6 +275,18 @@ function BookingDrawerPanel({
 
             {/* Body */}
             <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+              {/* Charger Photo Banner */}
+              {showPhoto && charger.photo_url && (
+                <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg)]">
+                  <img
+                    src={charger.photo_url}
+                    alt={charger.title}
+                    onError={() => setFailedPhotoUrl(charger.photo_url)}
+                    className="aspect-video w-full object-cover"
+                  />
+                </div>
+              )}
+
               {/* Charger Specs Card */}
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/70 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -274,7 +304,7 @@ function BookingDrawerPanel({
                           : "bg-slate-400"
                       }`}
                     />
-                    {charger.is_available ? "Available Now" : "Currently Busy"}
+                    {charger.is_available ? "Available Now" : "Unavailable / Booked"}
                   </span>
 
                   {typeof charger.distance_km === "number" && (
@@ -455,8 +485,8 @@ function BookingDrawerPanel({
                     <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <p>
-                        This charger is currently marked busy by the host and
-                        cannot accept new requests right now.
+                        This charger is currently unavailable or already booked
+                        and cannot accept new requests right now.
                       </p>
                     </div>
                   )}

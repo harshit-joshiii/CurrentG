@@ -1,21 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import {
-  ArrowRight,
-  CalendarClock,
-  Car,
-  Mail,
-  MapPin,
-  PlugZap,
-} from "lucide-react";
+import { Car, Mail, PlugZap } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { SignOutButton } from "@/components/SignOutButton";
-import {
-  HostChargersPanel,
-  type HostCharger,
-} from "@/components/HostChargersPanel";
+import { DashboardControlCenter } from "@/components/DashboardControlCenter";
+import type { HostCharger } from "@/components/HostChargersPanel";
 import { createClient } from "@/lib/supabase/server";
+import {
+  fetchUserBookingsWithProfiles,
+  type NotificationRecord,
+} from "@/lib/types/booking";
 
 type ProfileRow = {
   id: string;
@@ -37,7 +31,11 @@ function DashboardSkeleton() {
           <div className="h-10 w-28 rounded-lg bg-[var(--surface-subtle)]" />
         </div>
       </div>
-      <div className="surface-card rounded-2xl p-6 h-56 bg-[var(--surface)]" />
+      <div className="h-12 w-72 rounded-2xl bg-[var(--surface)] border border-[var(--border)]" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="surface-card rounded-2xl p-6 h-48 bg-[var(--surface)]" />
+        <div className="surface-card rounded-2xl p-6 h-48 bg-[var(--surface)]" />
+      </div>
     </div>
   );
 }
@@ -77,25 +75,42 @@ async function DashboardContent() {
       : "driver");
   const isHost = rawRole.toLowerCase() === "host";
 
+  const [bookingsResult, notificationsResult, chargersResult] =
+    await Promise.all([
+      fetchUserBookingsWithProfiles(supabase, user.id),
+      supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(50),
+      isHost
+        ? supabase
+            .from("chargers")
+            .select("*")
+            .eq("host_id", user.id)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: null, error: null }),
+    ]);
+
+  const initialNotifications: NotificationRecord[] =
+    (notificationsResult.data as NotificationRecord[] | null) ?? [];
+  const initialNotificationsError = notificationsResult.error
+    ? notificationsResult.error.message
+    : null;
+
   let initialChargers: HostCharger[] = [];
-  let chargersLoadError: string | null = null;
-
+  let initialChargersError: string | null = null;
   if (isHost) {
-    const { data: chargers, error } = await supabase
-      .from("chargers")
-      .select("*")
-      .eq("host_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      chargersLoadError = error.message;
-    } else if (chargers) {
-      initialChargers = chargers as HostCharger[];
+    if (chargersResult.error) {
+      initialChargersError = chargersResult.error.message;
+    } else if (chargersResult.data) {
+      initialChargers = chargersResult.data as HostCharger[];
     }
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       {/* Account Summary Header */}
       <section className="surface-card rounded-2xl p-5 sm:p-7">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -125,71 +140,18 @@ async function DashboardContent() {
         </div>
       </section>
 
-      {isHost ? (
-        <HostChargersPanel
-          userId={user.id}
-          initialChargers={initialChargers}
-          initialLoadError={chargersLoadError}
-        />
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Explore Chargers Card */}
-          <section className="surface-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <div className="w-11 h-11 rounded-xl accent-chip flex items-center justify-center">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <h2 className="text-xl font-semibold text-[var(--fg)]">
-                Find your next charge
-              </h2>
-              <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-                Browse verified neighborhood EV chargers on the live map, compare
-                connector types and hourly rates, and pick a spot that fits your route.
-              </p>
-            </div>
-
-            <div>
-              <Link
-                href="/map"
-                className="btn-primary-gradient w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
-              >
-                Explore Nearby Chargers
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </section>
-
-          {/* Booking Requests Placeholder */}
-          <section className="surface-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border)] flex items-center justify-center text-[var(--fg-muted)]">
-                  <CalendarClock className="w-5 h-5" />
-                </div>
-                <span className="rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--fg-muted)]">
-                  Coming next
-                </span>
-              </div>
-              <h2 className="text-xl font-semibold text-[var(--fg)]">
-                Your Booking Requests
-              </h2>
-              <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
-                Once booking requests are enabled, your upcoming, pending, and past
-                charging sessions will appear here.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] dark:bg-[var(--surface-subtle)]/40 px-4 py-5 text-center">
-              <p className="text-sm font-medium text-[var(--fg)]">
-                No booking requests yet
-              </p>
-              <p className="mt-1 text-xs text-[var(--fg-muted)]">
-                Ready for the booking flow in our next step.
-              </p>
-            </div>
-          </section>
-        </div>
-      )}
+      <DashboardControlCenter
+        userId={user.id}
+        userDisplayName={displayName}
+        isHost={isHost}
+        initialHostBookings={bookingsResult.hostBookings}
+        initialDriverBookings={bookingsResult.driverBookings}
+        initialBookingsError={bookingsResult.error}
+        initialChargers={initialChargers}
+        initialChargersError={initialChargersError}
+        initialNotifications={initialNotifications}
+        initialNotificationsError={initialNotificationsError}
+      />
     </div>
   );
 }

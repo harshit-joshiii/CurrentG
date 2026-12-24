@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   AlertCircle,
@@ -21,14 +22,40 @@ import {
 import type { FlyToRequest } from "@/components/ChargerLeafletMap";
 import { BookingDrawer } from "@/components/BookingDrawer";
 import { MapRadarLoader } from "@/components/MapRadarLoader";
+import { createClient } from "@/lib/supabase/client";
 import {
   formatDistanceKm,
   haversineDistanceKm,
+  isSafeImageUrl,
+  type ChargerRecord,
   type ConnectorType,
   type GeoCoords,
   type MapCharger,
   type MapCurrentUser,
 } from "@/lib/types/charger";
+
+function SidebarChargerPhoto({
+  photoUrl,
+  title,
+}: {
+  photoUrl?: string | null;
+  title: string;
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!isSafeImageUrl(photoUrl) || failedUrl === photoUrl) return null;
+
+  return (
+    <div className="mb-3 h-32 w-full overflow-hidden rounded-xl border border-[var(--border)]/80 bg-[var(--surface-subtle)]/40">
+      <img
+        src={photoUrl}
+        alt={title}
+        loading="lazy"
+        onError={() => setFailedUrl(photoUrl)}
+        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+      />
+    </div>
+  );
+}
 
 // Strictly inside Client Component so ssr: false works cleanly in Next.js App Router
 const ChargerLeafletMap = dynamic(
@@ -54,6 +81,9 @@ export function MapExplorer({
   currentUser,
   loadError = null,
 }: MapExplorerProps) {
+  const [liveOverrides, setLiveOverrides] = useState<
+    Record<string, Partial<MapCharger>>
+  >({});
   const [searchQuery, setSearchQuery] = useState("");
   const [connectorFilter, setConnectorFilter] =
     useState<ConnectorFilter>("All");
@@ -66,16 +96,89 @@ export function MapExplorer({
   const [selectedChargerId, setSelectedChargerId] = useState<string | null>(
     null
   );
-  const [bookingCharger, setBookingCharger] = useState<MapCharger | null>(null);
+  const [bookingChargerId, setBookingChargerId] = useState<string | null>(null);
   const [flyToRequest, setFlyToRequest] = useState<FlyToRequest | null>(null);
   const flyNonceRef = useRef(1);
+
+  const searchParams = useSearchParams();
+  const locateParam = searchParams.get("locate");
+  const autoLocatedRef = useRef(false);
+  const [filtersHighlighted, setFiltersHighlighted] = useState(false);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
+  // Subscribe to Realtime UPDATE events on public.chargers for live availability locking
+  useEffect(() => {
+    const supabase = createClient();
+
+    const channel = supabase
+      .channel("map-chargers-availability")
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "chargers",
+        },
+        (payload) => {
+          const updated = payload.new as Partial<ChargerRecord> & {
+            id?: string;
+          };
+          if (!updated?.id) return;
+
+          const patch: Partial<MapCharger> = {};
+          if (typeof updated.title === "string") patch.title = updated.title;
+          if (typeof updated.address === "string")
+            patch.address = updated.address;
+          if (updated.lat !== undefined)
+            patch.lat = parseFloat(String(updated.lat));
+          if (updated.lng !== undefined)
+            patch.lng = parseFloat(String(updated.lng));
+          if (updated.connector_type !== undefined)
+            patch.connector_type = updated.connector_type;
+          if (updated.power_kw !== undefined)
+            patch.power_kw = parseFloat(String(updated.power_kw));
+          if (updated.price_per_hour !== undefined)
+            patch.price_per_hour = Math.round(Number(updated.price_per_hour));
+          if (typeof updated.is_available === "boolean")
+            patch.is_available = updated.is_available;
+          if ("photo_url" in updated)
+            patch.photo_url =
+              typeof updated.photo_url === "string" &&
+              updated.photo_url.trim().length > 0
+                ? updated.photo_url.trim()
+                : null;
+
+          setLiveOverrides((prev) => ({
+            ...prev,
+            [updated.id!]: {
+              ...prev[updated.id!],
+              ...patch,
+            },
+          }));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Merge live Realtime overrides onto SSR chargers
+  const chargers = useMemo(
+    () =>
+      initialChargers.map((item) => {
+        const override = liveOverrides[item.id];
+        return override ? { ...item, ...override } : item;
+      }),
+    [initialChargers, liveOverrides]
+  );
+
   // Attach Haversine distance & sort nearest-first when user location is known
   const enrichedChargers = useMemo(() => {
-    const withDistance = initialChargers.map((charger) => {
+    const withDistance = chargers.map((charger) => {
       const distance_km = userLocation
         ? haversineDistanceKm(userLocation, {
             lat: charger.lat,
@@ -94,7 +197,15 @@ export function MapExplorer({
     }
 
     return withDistance;
-  }, [initialChargers, userLocation]);
+  }, [chargers, userLocation]);
+
+  const bookingCharger = useMemo(
+    () =>
+      bookingChargerId
+        ? enrichedChargers.find((c) => c.id === bookingChargerId) ?? null
+        : null,
+    [bookingChargerId, enrichedChargers]
+  );
 
   // Apply search, connector, and availability filters
   const filteredChargers = useMemo(() => {
@@ -160,6 +271,38 @@ export function MapExplorer({
     );
   }, []);
 
+  // Automatically trigger Locate Me when arriving via /map?locate=1
+  useEffect(() => {
+    if (locateParam !== "1" || autoLocatedRef.current) return;
+    autoLocatedRef.current = true;
+    const timer = window.setTimeout(() => {
+      handleLocateMe();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [locateParam, handleLocateMe]);
+
+  // Briefly spotlight the filter bar when arriving via /map#filters
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let clearTimer: number | undefined;
+
+    const triggerHighlight = () => {
+      if (window.location.hash !== "#filters") return;
+      setFiltersHighlighted(true);
+      if (clearTimer) window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => setFiltersHighlighted(false), 1800);
+    };
+
+    const initTimer = window.setTimeout(triggerHighlight, 0);
+    window.addEventListener("hashchange", triggerHighlight);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      if (clearTimer) window.clearTimeout(clearTimer);
+      window.removeEventListener("hashchange", triggerHighlight);
+    };
+  }, []);
+
   const handleCardSelect = useCallback((charger: MapCharger) => {
     setSelectedChargerId(charger.id);
     flyNonceRef.current += 1;
@@ -180,7 +323,7 @@ export function MapExplorer({
 
   const handleRequestCharge = useCallback((charger: MapCharger) => {
     setSelectedChargerId(charger.id);
-    setBookingCharger(charger);
+    setBookingChargerId(charger.id);
   }, []);
 
   const renderChargerList = () => {
@@ -250,6 +393,11 @@ export function MapExplorer({
               : "bg-[var(--bg)]/70 border-[var(--border)] hover:border-[var(--accent)]/60 hover:bg-[var(--surface-subtle)]/55"
           }`}
         >
+          <SidebarChargerPhoto
+            photoUrl={charger.photo_url}
+            title={charger.title}
+          />
+
           <div className="flex items-start justify-between gap-2.5">
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -267,7 +415,7 @@ export function MapExplorer({
                         : "bg-slate-400"
                     }`}
                   />
-                  {charger.is_available ? "Available" : "Busy"}
+                  {charger.is_available ? "Available" : "Unavailable / Booked"}
                 </span>
 
                 {typeof charger.distance_km === "number" && (
@@ -329,7 +477,7 @@ export function MapExplorer({
               {isOwnCharger
                 ? "Your Spot"
                 : !charger.is_available
-                  ? "Busy"
+                  ? "Unavailable"
                   : "Request"}
             </button>
           </div>
@@ -400,7 +548,14 @@ export function MapExplorer({
       <div className="relative flex-1 min-w-0 h-full">
         {/* Top Floating Glass Control Bar */}
         <div className="absolute top-3 inset-x-3 z-20 pointer-events-none flex flex-col gap-2 items-center lg:items-start">
-          <div className="pointer-events-auto w-full max-w-4xl rounded-2xl bg-[var(--surface)]/82 backdrop-blur-xl border border-[var(--border)] shadow-[0_14px_36px_-12px_rgba(0,0,0,0.8),0_0_0_1px_rgba(34,211,238,0.1)] p-2 sm:p-2.5 flex flex-col md:flex-row md:items-center gap-2">
+          <div
+            id="filters"
+            className={`pointer-events-auto w-full max-w-4xl scroll-mt-20 rounded-2xl bg-[var(--surface)]/82 backdrop-blur-xl border p-2 sm:p-2.5 flex flex-col md:flex-row md:items-center gap-2 transition-all duration-300 ${
+              filtersHighlighted
+                ? "border-[var(--accent-2)]/85 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.8),0_0_24px_-4px_rgba(34,211,238,0.45)] ring-1 ring-[var(--accent-2)]/50"
+                : "border-[var(--border)] shadow-[0_14px_36px_-12px_rgba(0,0,0,0.8),0_0_0_1px_rgba(34,211,238,0.1)]"
+            }`}
+          >
             {/* Row 1: Search + Locate Me on mobile */}
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <div className="relative flex-1 min-w-0">
@@ -616,7 +771,7 @@ export function MapExplorer({
       <BookingDrawer
         charger={bookingCharger}
         currentUser={currentUser}
-        onClose={() => setBookingCharger(null)}
+        onClose={() => setBookingChargerId(null)}
       />
     </div>
   );

@@ -81,7 +81,7 @@ function buildPopupHtml(
   const buttonLabel = isOwnCharger
     ? "Your Charger"
     : !charger.is_available
-      ? "Currently Busy"
+      ? "Unavailable / Booked"
       : "Request Charge";
 
   const statusBadge = charger.is_available
@@ -91,7 +91,7 @@ function buildPopupHtml(
        </span>`
     : `<span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;color:#94a3b8;background:rgba(100,116,139,0.16);border:1px solid rgba(100,116,139,0.35);">
          <span style="width:6px;height:6px;border-radius:9999px;background:#64748b;"></span>
-         Busy
+         Unavailable / Booked
        </span>`;
 
   const distanceChip =
@@ -101,12 +101,24 @@ function buildPopupHtml(
          </span>`
       : "";
 
+  const safePhotoUrl =
+    typeof charger.photo_url === "string" &&
+    /^https?:\/\//i.test(charger.photo_url.trim())
+      ? charger.photo_url.trim()
+      : null;
+
+  const photoBanner = safePhotoUrl
+    ? `<img src="${escapeHtml(safePhotoUrl)}" alt="${escapeHtml(charger.title)}" onerror="this.style.display='none'" style="display:block;width:100%;height:128px;object-fit:cover;border-radius:15px 15px 0 0;border-bottom:1px solid #1F2D4A;background:#060A14;" />`
+    : "";
+
   const btnStyle = isDisabled
     ? "width:100%;margin-top:12px;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;background:#152038;color:#64748b;border:1px solid #1F2D4A;cursor:not-allowed;"
     : "width:100%;margin-top:12px;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;color:#ffffff;border:1px solid rgba(34,211,238,0.35);background:linear-gradient(135deg,#2563eb 0%,#0891b2 100%);box-shadow:0 8px 20px -6px rgba(34,211,238,0.45);cursor:pointer;";
 
   return `
-    <div style="padding:14px 14px 13px 14px;font-family:var(--font-sans);">
+    <div style="font-family:var(--font-sans);overflow:hidden;border-radius:15px;">
+      ${photoBanner}
+      <div style="padding:14px 14px 13px 14px;">
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-right:26px;margin-bottom:8px;">
         ${statusBadge}
         ${distanceChip}
@@ -140,6 +152,7 @@ function buildPopupHtml(
       >
         ${escapeHtml(buttonLabel)}
       </button>
+      </div>
     </div>
   `;
 }
@@ -215,23 +228,21 @@ L.tileLayer(
 
     const markersById = markersByIdRef.current;
 
-    // Delegate popup button clicks to React callback without global window hooks
+    // Delegate popup button clicks on the popup container so live setPopupContent updates stay clickable
     const handlePopupOpen = (event: L.PopupEvent) => {
       const popupEl = event.popup.getElement();
       if (!popupEl) return;
 
-      const btn = popupEl.querySelector<HTMLButtonElement>(
-        "[data-cg-request-id]"
-      );
-      if (!btn || btn.disabled) return;
-
-      btn.onclick = (e) => {
+      popupEl.onclick = (e) => {
+        const target = e.target as HTMLElement | null;
+        const btn = target?.closest<HTMLButtonElement>("[data-cg-request-id]");
+        if (!btn || btn.disabled) return;
         e.preventDefault();
         e.stopPropagation();
         const targetId = btn.getAttribute("data-cg-request-id");
         if (!targetId) return;
         const found = chargersRef.current.find((c) => c.id === targetId);
-        if (found) {
+        if (found && found.is_available) {
           onRequestRef.current(found);
         }
       };
@@ -257,15 +268,14 @@ L.tileLayer(
     };
   }, []);
 
-  // 2. Sync charger markers & popups
+  // 2. Sync charger markers & popups in place so live availability updates never close open popups
   useEffect(() => {
     const map = mapRef.current;
     const layer = markerLayerRef.current;
     if (!map || !layer) return;
 
-    layer.clearLayers();
-    markersByIdRef.current.clear();
-
+    const markersById = markersByIdRef.current;
+    const nextIds = new Set<string>();
     const validPoints: [number, number][] = [];
 
     for (const charger of chargers) {
@@ -276,6 +286,7 @@ L.tileLayer(
         continue;
       }
 
+      nextIds.add(charger.id);
       const latLng: [number, number] = [charger.lat, charger.lng];
       validPoints.push(latLng);
 
@@ -283,27 +294,50 @@ L.tileLayer(
       const isOwnCharger = Boolean(
         currentUserId && charger.host_id === currentUserId
       );
+      const nextIcon = createChargerPinIcon(charger, isSelected);
+      const nextZIndex = isSelected ? 600 : charger.is_available ? 200 : 0;
+      const nextPopupHtml = buildPopupHtml(charger, isOwnCharger);
 
-      const marker = L.marker(latLng, {
-        icon: createChargerPinIcon(charger, isSelected),
-        zIndexOffset: isSelected ? 600 : charger.is_available ? 200 : 0,
-      });
+      const existing = markersById.get(charger.id);
+      if (existing) {
+        existing.setLatLng(latLng);
+        existing.setIcon(nextIcon);
+        existing.setZIndexOffset(nextZIndex);
+        existing.setPopupContent(nextPopupHtml);
+        existing.off("click");
+        existing.on("click", () => {
+          onSelectRef.current(charger);
+        });
+      } else {
+        const marker = L.marker(latLng, {
+          icon: nextIcon,
+          zIndexOffset: nextZIndex,
+        });
 
-      marker.bindPopup(buildPopupHtml(charger, isOwnCharger), {
-        maxWidth: 300,
-        minWidth: 248,
-        autoPan: true,
-        autoPanPaddingTopLeft: [24, 112],
-        autoPanPaddingBottomRight: [24, 88],
-        offset: [0, 0],
-      });
+        marker.bindPopup(nextPopupHtml, {
+          maxWidth: 300,
+          minWidth: 248,
+          autoPan: true,
+          autoPanPaddingTopLeft: [24, 112],
+          autoPanPaddingBottomRight: [24, 88],
+          offset: [0, 0],
+        });
 
-      marker.on("click", () => {
-        onSelectRef.current(charger);
-      });
+        marker.on("click", () => {
+          onSelectRef.current(charger);
+        });
 
-      marker.addTo(layer);
-      markersByIdRef.current.set(charger.id, marker);
+        marker.addTo(layer);
+        markersById.set(charger.id, marker);
+      }
+    }
+
+    // Remove markers no longer in the filtered list
+    for (const [id, marker] of markersById.entries()) {
+      if (!nextIds.has(id)) {
+        layer.removeLayer(marker);
+        markersById.delete(id);
+      }
     }
 
     // Fit bounds once on first load when valid chargers exist
