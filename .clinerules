@@ -1,0 +1,1 @@
+Next.js App Router + TypeScript + Tailwind CSS v4; mobile-first (375px clean); support dark mode via dark: utilities on every component; animate only GPU properties (transform and opacity); never add fake testimonials or hardcoded placeholder users.
