@@ -1,159 +1,234 @@
 "use client";
 
 import Link from "next/link";
-import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
-import { Sun, Moon, Zap, Menu, X, Volume2 } from "lucide-react";
+import { useState } from "react";
+import {
+  Home,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  Menu,
+  X,
+  Zap,
+} from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { playIgnitionSound } from "@/components/IgnitionSound";
+import { useAuthRole } from "@/lib/useAuthRole";
+import { useLogoutTransition } from "@/components/LogoutTransitionContext";
 
 export function Navbar() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const { isAuthenticated, isHost, authChecked } = useAuthRole();
+  const { triggerLogout, isLoggingOut } = useLogoutTransition();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  function handleLogout() {
+    triggerLogout(() => setMobileMenuOpen(false));
+  }
 
   return (
     <header className="sticky top-0 z-40 bg-[var(--surface)]/85 backdrop-blur-md border-b border-[var(--border)] shadow-[inset_0_-1px_0_0_var(--border)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-        {/* Brand */}
-        <Link href="/" className="flex items-center gap-2 group shrink-0">
-          <div className="w-8 h-8 rounded-lg accent-chip flex items-center justify-center group-hover:scale-105 transition-transform">
-            <Zap className="w-4 h-4 fill-current" />
-          </div>
-          <span className="font-semibold text-lg tracking-tight text-[var(--fg)]">
-            Current<span className="text-accent-gradient font-bold">G</span>
-          </span>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--fg-muted)]">
-          <Link href="/map" className="hover-accent-label transition-colors">
-            Find Chargers
+      <div className="max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 lg:border-x lg:border-[var(--border)]/40 h-16 flex items-center justify-between lg:grid lg:grid-cols-3 gap-4">
+        {/* Left: Brand logo + crisp Home icon button */}
+        <div className="flex items-center gap-2.5 sm:gap-3 justify-self-start shrink-0">
+          <Link href="/" className="flex items-center gap-2 group shrink-0">
+            <div className="w-8 h-8 rounded-lg accent-chip flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Zap className="w-4 h-4 fill-current" />
+            </div>
+            <span className="font-display font-bold text-lg tracking-tight text-[var(--fg)]">
+              Current<span className="text-accent-gradient">G</span>
+            </span>
           </Link>
-          <Link href="#how-it-works" className="hover-accent-label transition-colors">
+
+          <Link
+            href="/"
+            aria-label="Home"
+            title="Home"
+            className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-[var(--border)] bg-[var(--bg)]/60 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--accent-2)] hover:border-[var(--accent-2)]/50 hover:bg-[var(--surface-subtle)] transition-colors shrink-0"
+          >
+            <Home className="w-4 h-4 shrink-0" />
+            <span>Home</span>
+          </Link>
+        </div>
+
+        {/* Center: Equally spaced navigation links */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden lg:flex items-center justify-center gap-10 text-sm font-medium text-[var(--fg-muted)] whitespace-nowrap"
+        >
+          {!(authChecked && isHost) && (
+            <Link
+              href="/map"
+              className="hover-accent-label transition-colors"
+            >
+              Find Chargers
+            </Link>
+          )}
+          <Link
+            href="/#how-it-works"
+            className="hover-accent-label transition-colors"
+          >
             How it Works
           </Link>
-          <Link href="#estimator" className="hover-accent-label transition-colors">
+          <Link
+            href="/#estimator"
+            className="hover-accent-label transition-colors"
+          >
             Host Estimator
           </Link>
         </nav>
 
-        {/* Right Actions */}
-        <div className="hidden md:flex items-center gap-3">
-          <button
-            type="button"
-            onClick={playIgnitionSound}
-            aria-label="Play ignition sound"
-            title="Play ignition sound"
-            className="p-2 rounded-lg text-[var(--fg-muted)] hover-accent-label hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
-          >
-            <Volume2 className="w-4 h-4" />
-          </button>
-          {mounted && (
-            <button
-              type="button"
-              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              aria-label="Toggle Theme"
-              className="p-2 rounded-lg text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
-            >
-              {resolvedTheme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+        {/* Right: Auth actions aligned cleanly to the right */}
+        <div className="hidden lg:flex items-center justify-end gap-3 justify-self-end whitespace-nowrap">
+          {authChecked && isAuthenticated ? (
+            <>
+              <Link
+                href="/dashboard"
+                className={`btn-primary-gradient inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg ${
+                  isHost
+                    ? "ring-1 ring-[var(--volt)]/60 shadow-[0_0_22px_-4px_rgba(163,230,53,0.45),0_8px_24px_-6px_rgba(59,130,246,0.45)]"
+                    : ""
+                }`}
+              >
+                {isHost && (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[var(--volt)] shadow-[0_0_8px_var(--volt)]"
+                  />
+                )}
+                <LayoutDashboard className="w-4 h-4" />
+                Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--fg-muted)] hover:text-red-400 transition-colors px-3 py-2 rounded-lg hover:bg-red-500/5 border border-transparent hover:border-red-500/25 disabled:opacity-60 cursor-pointer"
+              >
+                {isLoggingOut ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <LogOut className="w-4 h-4" />
+                )}
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors px-3 py-2 rounded-lg hover:bg-[var(--surface-subtle)]"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="btn-primary-gradient text-sm font-semibold px-4 py-2 rounded-lg"
+              >
+                Get Started
+              </Link>
+            </>
           )}
-          <Link
-            href="/login"
-            className="text-sm font-medium text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors px-3 py-2 rounded-lg hover:bg-[var(--surface-subtle)]"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="btn-primary-gradient text-sm font-semibold px-4 py-2 rounded-lg"
-          >
-            Get Started
-          </Link>
         </div>
 
-        {/* Mobile Actions */}
-        <div className="flex md:hidden items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={playIgnitionSound}
-            aria-label="Play ignition sound"
-            title="Play ignition sound"
-            className="p-2 rounded-lg text-[var(--fg-muted)] hover-accent-label hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
-          >
-            <Volume2 className="w-4 h-4" />
-          </button>
-          {mounted && (
-            <button
-              type="button"
-              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              aria-label="Toggle Theme"
-              className="p-2 rounded-lg text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
-            >
-              {resolvedTheme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
-          )}
+        {/* Mobile / Tablet Hamburger */}
+        <div className="flex lg:hidden items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle Menu"
-            className="p-2 rounded-lg text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+            className="p-2 rounded-lg border border-[var(--border)] text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Mobile / Tablet Menu */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="md:hidden border-b border-[var(--border)] bg-[var(--surface)] px-4 py-6 space-y-4"
+            className="lg:hidden border-b border-[var(--border)] bg-[var(--surface)] px-5 sm:px-8 py-6 space-y-4"
           >
+            {!(authChecked && isHost) && (
+              <Link
+                href="/map"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-base font-medium text-[var(--fg)] hover-accent-label transition-colors"
+              >
+                Find Chargers
+              </Link>
+            )}
             <Link
-              href="/map"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block text-base font-medium text-[var(--fg)] hover-accent-label transition-colors"
-            >
-              Find Chargers
-            </Link>
-            <Link
-              href="#how-it-works"
+              href="/#how-it-works"
               onClick={() => setMobileMenuOpen(false)}
               className="block text-base font-medium text-[var(--fg)] hover-accent-label transition-colors"
             >
               How it Works
             </Link>
             <Link
-              href="#estimator"
+              href="/#estimator"
               onClick={() => setMobileMenuOpen(false)}
               className="block text-base font-medium text-[var(--fg)] hover-accent-label transition-colors"
             >
               Host Estimator
             </Link>
             <div className="pt-4 border-t border-[var(--border)] flex flex-col gap-3">
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-center py-2.5 text-sm font-medium text-[var(--fg)] hover:bg-[var(--surface-subtle)] rounded-lg border border-[var(--border)] transition-colors"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/signup"
-                onClick={() => setMobileMenuOpen(false)}
-                className="btn-primary-gradient text-center py-2.5 text-sm font-semibold rounded-lg"
-              >
-                Get Started
-              </Link>
+              {authChecked && isAuthenticated ? (
+                <>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`btn-primary-gradient inline-flex items-center justify-center gap-2 text-center py-2.5 text-sm font-semibold rounded-lg ${
+                      isHost ? "ring-1 ring-[var(--volt)]/60" : ""
+                    }`}
+                  >
+                    {isHost && (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[var(--volt)] shadow-[0_0_8px_var(--volt)]"
+                      />
+                    )}
+                    <LayoutDashboard className="w-4 h-4" />
+                    Dashboard
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    className="inline-flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-[var(--fg)] hover:text-red-400 hover:bg-red-500/5 rounded-lg border border-[var(--border)] hover:border-red-500/30 transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    {isLoggingOut ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <LogOut className="w-4 h-4" />
+                    )}
+                    Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-center py-2.5 text-sm font-medium text-[var(--fg)] hover:bg-[var(--surface-subtle)] rounded-lg border border-[var(--border)] transition-colors"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    href="/signup"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="btn-primary-gradient text-center py-2.5 text-sm font-semibold rounded-lg"
+                  >
+                    Get Started
+                  </Link>
+                </>
+              )}
             </div>
           </motion.div>
         )}
