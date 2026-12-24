@@ -3,9 +3,8 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, MapPin, ShieldCheck, Sparkles, Zap } from "lucide-react";
-import { ElectricCore3D } from "@/components/ElectricCore3D";
 
-const capabilityPills = [
+const connectorPills = [
   { icon: Zap, label: "15A · Type-2 · CCS2" },
   { icon: ShieldCheck, label: "Host-Approved Slots" },
   { icon: MapPin, label: "Live Map Discovery" },
@@ -13,130 +12,94 @@ const capabilityPills = [
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden pt-24 pb-12 lg:py-16 px-4 sm:px-6 border-b border-zinc-200/70 dark:border-zinc-800/70">
-      {/* Faint engineering grid background */}
+    <section className="relative overflow-x-clip pt-24 pb-8 px-4 sm:px-6 bg-[var(--bg)]">
+      {/* Subtle architectural grid */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(113,113,122,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.12)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(161,161,170,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(161,161,170,0.08)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:radial-gradient(ellipse_80%_75%_at_50%_50%,#000_55%,transparent_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:40px_40px] opacity-55 dark:opacity-40 [mask-image:radial-gradient(ellipse_75%_80%_at_50%_40%,#000_35%,transparent_100%)]"
+      />
+      {/* Dual-tone studio radial glows */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 left-1/4 w-[24rem] sm:w-[36rem] h-[20rem] rounded-full blur-3xl"
+        style={{ background: "radial-gradient(circle, var(--glow-1) 0%, transparent 72%)" }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-0 w-[340px] h-[340px] lg:w-[520px] lg:h-[520px] rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-3xl"
+        className="pointer-events-none absolute -top-20 right-1/4 w-[22rem] sm:w-[32rem] h-[18rem] rounded-full blur-3xl"
+        style={{ background: "radial-gradient(circle, var(--glow-2) 0%, transparent 72%)" }}
       />
 
-      <div className="relative z-10 max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left Column */}
-          <div className="lg:col-span-6 text-left">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: "easeOut" }}
-              className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium mb-4"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Peer-to-Peer EV Charging Network</span>
-            </motion.div>
+      <div className="relative z-10 max-w-4xl mx-auto text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
+          className="accent-chip inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-3.5"
+        >
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <span>Peer-to-Peer EV Charging Network</span>
+        </motion.div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.08, ease: "easeOut" }}
-              className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 leading-[1.08] mb-4"
-            >
-              Share your charger.{" "}
-              <span className="text-emerald-600 dark:text-emerald-400">
-                Power your neighborhood.
-              </span>
-            </motion.h1>
+        <motion.h1
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.06, ease: "easeOut" }}
+          className="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold tracking-tight text-[var(--fg)] leading-[1.06] mb-3"
+        >
+          Charge smarter with{" "}
+          <span className="text-accent-gradient pb-[0.06em]">CurrentG</span>
+        </motion.h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.16, ease: "easeOut" }}
-              className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-xl leading-relaxed mb-6"
-            >
-              Book verified neighborhood chargers on demand or list your home socket to earn steady income while you&apos;re parked away.
-            </motion.p>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.12, ease: "easeOut" }}
+          className="text-sm sm:text-base text-[var(--fg-muted)] max-w-2xl mx-auto leading-relaxed mb-5"
+        >
+          Book verified neighborhood EV chargers on demand or share your home socket for effortless passive income.
+        </motion.p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.24, ease: "easeOut" }}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-6"
-            >
-              <Link
-                href="/map"
-                className="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm sm:text-base px-5 py-3 rounded-xl shadow-sm transition-colors"
-              >
-                <span>Find a Charger</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="#estimator"
-                className="inline-flex items-center justify-center gap-2 bg-white/90 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-sm sm:text-base px-5 py-3 rounded-xl transition-colors border border-zinc-200 dark:border-zinc-800"
-              >
-                <span>List Your Charger</span>
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.32, ease: "easeOut" }}
-              className="flex flex-wrap items-center gap-2"
-            >
-              {capabilityPills.map((pill) => {
-                const Icon = pill.icon;
-                return (
-                  <span
-                    key={pill.label}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100/90 dark:bg-zinc-900/90 border border-zinc-200/80 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300"
-                  >
-                    <Icon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>{pill.label}</span>
-                  </span>
-                );
-              })}
-            </motion.div>
-          </div>
-
-          {/* Right Column */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.14, ease: "easeOut" }}
-            className="lg:col-span-6"
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.18, ease: "easeOut" }}
+          className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 mb-5"
+        >
+          <Link
+            href="/map"
+            className="btn-primary-gradient inline-flex items-center justify-center gap-2 font-semibold text-sm px-5 py-2.5 rounded-xl"
           >
-            <div className="relative h-[340px] sm:h-[420px] lg:h-[460px] rounded-2xl border border-zinc-300/70 dark:border-zinc-800 bg-zinc-950/95 backdrop-blur-xl shadow-2xl overflow-hidden">
-              {/* Internal radial glow + framing grid */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(16,185,129,0.16),rgba(6,182,212,0.06)_42%,rgba(9,9,11,0.92)_80%)]"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(circle_at_50%_50%,#000_40%,transparent_90%)]"
-              />
+            <span>Find a Charger</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/signup"
+            className="surface-card inline-flex items-center justify-center gap-2 text-[var(--fg)] hover:bg-[var(--surface-subtle)] font-medium text-sm px-5 py-2.5 rounded-xl"
+          >
+            <span>List Your Charger</span>
+          </Link>
+        </motion.div>
 
-              <ElectricCore3D className="z-10" />
-
-              {/* Corner Telemetry Badges */}
-              <div className="pointer-events-none absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-emerald-500/30 bg-zinc-950/75 backdrop-blur-md text-[11px] font-mono font-medium tracking-wider text-emerald-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>LIVE GRID</span>
-              </div>
-
-              <div className="pointer-events-none absolute top-3.5 right-3.5 z-20 inline-flex items-center px-2.5 py-1 rounded-md border border-zinc-700/80 bg-zinc-950/75 backdrop-blur-md text-[11px] font-mono font-medium tracking-wider text-cyan-300">
-                22 kW AC
-              </div>
-
-              <div className="pointer-events-none absolute bottom-3.5 left-3.5 z-20 inline-flex items-center px-2.5 py-1 rounded-md border border-zinc-700/80 bg-zinc-950/75 backdrop-blur-md text-[11px] font-mono font-medium tracking-wider text-zinc-200">
-                400V FAST
-              </div>
-            </div>
-          </motion.div>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.24, ease: "easeOut" }}
+          className="flex flex-wrap items-center justify-center gap-2"
+        >
+          {connectorPills.map((pill) => {
+            const Icon = pill.icon;
+            return (
+              <span
+                key={pill.label}
+                className="surface-card inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-[var(--fg-muted)]"
+              >
+                <Icon className="w-3.5 h-3.5 accent-label shrink-0" />
+                <span>{pill.label}</span>
+              </span>
+            );
+          })}
+        </motion.div>
       </div>
     </section>
   );
