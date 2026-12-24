@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { Sun, Moon, Zap, Menu, X } from "lucide-react";
+import { Sun, Moon, Zap, Menu, X, Volume2 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { playIgnitionSound } from "@/components/IgnitionSound";
 
 export function Navbar() {
   const { theme, setTheme } = useTheme();
@@ -24,7 +25,7 @@ export function Navbar() {
             <Zap className="w-4 h-4 fill-current" />
           </div>
           <span className="font-semibold text-lg tracking-tight text-zinc-900 dark:text-zinc-100">
-            VoltShare
+            CurrentG
           </span>
         </Link>
 
@@ -43,6 +44,15 @@ export function Navbar() {
 
         {/* Right Actions */}
         <div className="hidden md:flex items-center gap-4">
+          <button
+            type="button"
+            onClick={playIgnitionSound}
+            aria-label="Play ignition sound"
+            title="Play ignition sound"
+            className="p-2 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
+          >
+            <Volume2 className="w-4 h-4" />
+          </button>
           {mounted && (
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -68,6 +78,15 @@ export function Navbar() {
 
         {/* Mobile Hamburger */}
         <div className="flex md:hidden items-center gap-3">
+          <button
+            type="button"
+            onClick={playIgnitionSound}
+            aria-label="Play ignition sound"
+            title="Play ignition sound"
+            className="p-2 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
+          >
+            <Volume2 className="w-4 h-4" />
+          </button>
           {mounted && (
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}

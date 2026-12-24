@@ -1,7 +1,16 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Zap } from "lucide-react";
 
 export function Footer() {
+  const [year, setYear] = useState(2026);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+
   return (
     <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 py-12 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
@@ -10,7 +19,7 @@ export function Footer() {
             <Zap className="w-3.5 h-3.5 fill-current" />
           </div>
           <span className="font-semibold text-base text-zinc-900 dark:text-zinc-100">
-            VoltShare
+            CurrentG
           </span>
         </div>
 
@@ -30,7 +39,7 @@ export function Footer() {
         </div>
 
         <p className="text-xs text-zinc-500 dark:text-zinc-500">
-          &copy; {new Date().getFullYear()} VoltShare. All rights reserved.
+          &copy; {year} CurrentG. All rights reserved.
         </p>
       </div>
     </footer>

@@ -21,25 +21,25 @@ export function HostEstimator() {
   const monthlyEarnings = Math.round(config.kw * hoursPerDay * 30 * config.ratePerKwh * 0.75);
 
   return (
-    <section id="estimator" className="py-20 md:py-28 px-4 sm:px-6">
+    <section id="estimator" className="py-12 md:py-16 px-4 sm:px-6">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-medium mb-3">
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-medium mb-2.5">
             <Sliders className="w-3.5 h-3.5" />
             <span>Earnings Calculator</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 mb-4">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 mb-3">
             Estimate your host earnings
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 text-base">
+          <p className="text-zinc-600 dark:text-zinc-400 text-sm sm:text-base">
             See how much monthly passive income you can generate by sharing your home EV charger on VoltShare.
           </p>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-10 shadow-sm">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-8 shadow-sm">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-center">
             {/* Controls */}
-            <div className="space-y-8">
+            <div className="space-y-6">
               {/* Connector selection */}
               <div>
                 <label className="block text-sm font-medium text-zinc-900 dark:text-zinc-100 mb-3">
@@ -91,7 +91,7 @@ export function HostEstimator() {
             </div>
 
             {/* Results Display */}
-            <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 flex flex-col items-center justify-center text-center">
+            <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 flex flex-col items-center justify-center text-center">
               <span className="text-xs uppercase tracking-wider font-semibold text-zinc-500 dark:text-zinc-400 mb-2">
                 Estimated Monthly Earnings
               </span>
@@ -100,11 +100,11 @@ export function HostEstimator() {
                 initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ duration: 0.2 }}
-                className="text-4xl sm:text-5xl font-extrabold text-zinc-900 dark:text-zinc-100 mb-4"
+                className="text-4xl sm:text-5xl font-extrabold text-zinc-900 dark:text-zinc-100 mb-3"
               >
                 ₹{monthlyEarnings.toLocaleString("en-IN")}
               </motion.div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-xs leading-relaxed mb-6">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-xs leading-relaxed mb-5">
                 Based on average utilization of {hoursPerDay} hours daily with {connector} at standard regional rates.
               </p>
               <a
